@@ -86,6 +86,14 @@ public class SecuritySetupService {
              Statement stmt = conn.createStatement()) {
             stmt.execute("ALTER USER SA SET PASSWORD '" + newDbPassword + "'");
         }
+
+        // Update the Hikari pool with the new composite password
+        // H2 CIPHER=AES expects: "<masterKey> <saPassword>"
+        if (dataSource instanceof com.zaxxer.hikari.HikariDataSource hikari) {
+            String masterKey = System.getProperty("jasypt.encryptor.password", "");
+            hikari.setPassword(masterKey + " " + newDbPassword);
+            hikari.getHikariPoolMXBean().softEvictConnections();
+        }
     }
 
     // ── Reset password ───────────────────────────────────────────────────
